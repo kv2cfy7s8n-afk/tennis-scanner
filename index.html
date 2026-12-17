@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d12">
+<title>Tennis Scanner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d12;color:#f4f6f8;font-family:-apple-system,Arial,sans-serif}
+header{padding:25px 20px 18px;border-bottom:1px solid #26313b}
+.brand{font-size:12px;letter-spacing:3px;color:#b5ed58;font-weight:800}
+h1{font-size:29px;margin:12px 0 5px}
+.sub,.muted{color:#8997a4;font-size:13px}
+main{padding:20px;max-width:750px;margin:auto}
+.demo{background:#242d20;color:#c9ef9a;border:1px solid #51663a;padding:12px;border-radius:9px;font-size:12px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat,.panel,.match{background:#141c24;border:1px solid #263440;border-radius:13px;padding:16px}
+.stat small{color:#8997a4}
+.stat strong{display:block;font-size:27px;margin-top:8px}
+.green{color:#b5ed58}
+h2{font-size:17px;margin:27px 0 13px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,input{width:100%;padding:12px;background:#111922;border:1px solid #34414d;color:white;border-radius:8px;font-size:14px}
+.match{margin-top:12px}
+.matchtop{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:11px;color:#b5ed58;background:#283520;padding:6px 9px;border-radius:20px}
+.players{font-size:17px;font-weight:700;margin:17px 0 5px}
+.tournament{font-size:12px;color:#8997a4}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:17px}
+.metrics div{background:#0d141b;padding:10px;border-radius:8px;min-width:0}
+.metrics small{display:block;color:#8997a4;font-size:10px}
+.metrics strong{display:block;margin-top:5px;font-size:17px}
+button{border:0;border-radius:9px;background:#b5ed58;color:#10160b;padding:13px;font-weight:800;font-size:14px;cursor:pointer}
+.full{width:100%;margin-top:15px}
+.muted{line-height:1.6}
+nav{display:flex;gap:8px;margin-top:24px}
+nav button{flex:1;background:#1a242e;color:#aab5bf}
+nav button.active{background:#b5ed58;color:#10160b}
+.page{display:none}
+.page.active{display:block}
+footer{text-align:center;color:#65717d;font-size:11px;padding:35px 10px}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">TS / TENNIS ANALYTICS</div>
+<h1>Tennis Scanner <span class="green">.</span></h1>
+<div class="sub">Personal value betting dashboard</div>
+</header>
+<main>
+<div class="demo">● DEMO MODE — Esimerkkidata, ei oikeita kertoimia.</div>
+
+<section class="page active" id="dashboard">
+<div class="stats">
+<div class="stat"><small>Löydetyt kohteet</small><strong id="count">3</strong></div>
+<div class="stat"><small>Paras esimerkki-EV</small><strong class="green" id="best">+12.4%</strong></div>
+<div class="stat"><small>Seurattavat ottelut</small><strong>0</strong></div>
+<div class="stat"><small>Tietolähde</small><strong style="font-size:17px">Demo</strong></div>
+</div>
+
+<h2>Ylikerroinhaku</h2>
+<div class="filters">
+<select id="tour">
+<option value="all">Kaikki turnaukset</option>
+<option>ATP</option><option>WTA</option>
+<option>Challenger</option><option>ITF</option>
+</select>
+<select id="minEv">
+<option value="0">EV vähintään 0%</option>
+<option value="5">EV vähintään 5%</option>
+<option value="10">EV vähintään 10%</option>
+<option value="15">EV vähintään 15%</option>
+<option value="20">EV vähintään 20%</option>
+</select>
+</div>
+<div id="matches"></div>
+<p class="muted">Kohteet ovat kuvitteellisia esimerkkejä. Oikeat Coolbet-kertoimet yhdistetään myöhemmin.</p>
+</section>
+
+<section class="page" id="calculator">
+<h2>EV-laskuri</h2>
+<div class="panel">
+<label class="muted">Desimaalikerroin</label>
+<input id="odds" type="number" step="0.01" value="2.20">
+<label class="muted">Arvioitu voittotodennäköisyys (%)</label>
+<input id="prob" type="number" step="0.1" value="50">
+<button class="full" onclick="calculate()">Laske odotusarvo</button>
+<h2 id="result" class="green">EV: +10.0%</h2>
+<p class="muted">Kaava: (kerroin × todennäköisyys) − 1. Positiivinen EV riippuu todennäköisyysarvion oikeellisuudesta.</p>
+</div>
+</section>
+
+<section class="page" id="settings">
+<h2>Asetukset</h2>
+<div class="panel">
+<p>Vedonvälittäjä: Coolbet</p>
+<p>Vertailu: Markkinakerroin</p>
+<p>Tietotila: Demo</p>
+<p class="muted">API-yhteyksiä ei ole vielä määritetty. Demotietoja ei pidä käyttää vedonlyöntipäätöksiin.</p>
+</div>
+</section>
+
+<nav>
+<button class="active" onclick="showPage('dashboard',this)">Koti</button>
+<button onclick="showPage('calculator',this)">EV-laskuri</button>
+<button onclick="showPage('settings',this)">Asetukset</button>
+</nav>
+</main>
+<footer>TENNIS SCANNER · PRIVATE PROJECT · 2026</footer>
+
+<script>
+const data=[
+{tour:"ATP",players:"Player A – Player B",event:"ATP · Match winner",odds:2.20,prob:50},
+{tour:"WTA",players:"Player C – Player D",event:"WTA · Match winner",odds:1.95,prob:55},
+{tour:"Challenger",players:"Player E – Player F",event:"Challenger · Match winner",odds:2.40,prob:46.5},
+{tour:"ITF",players:"Player G – Player H",event:"ITF · Match winner",odds:2.10,prob:48}
+];
+
+data.forEach(x=>x.ev=(x.odds*x.prob/100-1)*100);
+
+function render(){
+const tour=document.getElementById("tour").value;
+const min=Number(document.getElementById("minEv").value);
+const rows=data.filter(x=>(tour==="all"||x.tour===tour)&&x.ev>=min);
+document.getElementById("count").textContent=rows.length;
+document.getElementById("best").textContent=rows.length?"+"+Math.max(...rows.map(x=>x.ev)).toFixed(1)+"%":"—";
+document.getElementById("matches").innerHTML=rows.map(x=>`
+<div class="match">
+<div class="matchtop"><span class="tournament">${x.event}</span><span class="tag">DEMO</span></div>
+<div class="players">${x.players}</div>
+<div class="tournament">${x.tour} · Kuvitteellinen ottelu</div>
+<div class="metrics">
+<div><small>Esimerkkikerroin</small><strong>${x.odds.toFixed(2)}</strong></div>
+<div><small>Todennäköisyys</small><strong>${x.prob}%</strong></div>
+<div><small>EV</small><strong class="green">${x.ev>0?"+":""}${x.ev.toFixed(1)}%</strong></div>
+</div></div>`).join("")||'<p class="muted">Ei suodattimeen sopivia kohteita.</p>';
+}
+
+function calculate(){
+const odds=Number(document.getElementById("odds").value);
+const prob=Number(document.getElementById("prob").value);
+if(odds<=1||prob<=0||prob>100){
+document.getElementById("result").textContent="Tarkista arvot";
+return;
+}
+const ev=(odds*prob/100-1)*100;
+document.getElementById("result").textContent="EV: "+(ev>0?"+":"")+ev.toFixed(2)+"%";
+}
+
+function showPage(id,btn){
+document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+}
+
+document.getElementById("tour").addEventListener("change",render);
+document.getElementById("minEv").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
